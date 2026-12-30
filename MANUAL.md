@@ -1,5 +1,5 @@
 # Owner's manual
-Go to yoursite.com/admin and log in.
+Go to yoursite.com/admin and log in with the admin email and password configured in your hosting environment.
 
 ## First week
 1. **WhatsApp numbers:** add the main number. Send yourself a test enquiry from a second phone.
@@ -12,10 +12,10 @@ Go to yoursite.com/admin and log in.
 - **Hide something:** tap Unpublish. It is not deleted.
 - **Add a review:** ask the customer's permission, then Add item > Customer review.
 - **Change a message:** Message templates. Keep the words in {brackets} unchanged.
-- **Change password:** on the admin home page.
+- **Change the admin password:** update `ADMIN_PASSWORD` in the environment variables on your host, then redeploy. Existing admin sessions will be invalidated.
 
 ## Monthly
 Run `npm run backup` and keep the file somewhere safe, away from the project folder.
 
-## Forgotten password
-There is no email reset. Ask your developer to reset the admin account, so keep the password in a password manager.
+## Forgotten admin password
+Change `ADMIN_PASSWORD` in your local `.env.local` or hosting environment, then restart or redeploy the app.
