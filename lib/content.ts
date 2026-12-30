@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { asc, and, eq, inArray } from "drizzle-orm";
-import { db } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { item, setting } from "@/db/schema";
 import { isWord, words } from "@/lib/text";
 
