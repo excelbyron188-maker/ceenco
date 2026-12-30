@@ -1,11 +1,51 @@
-import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { missing } from "@/lib/env";
+
+const COOKIE = "ceenco_admin";
+const SESSION_SECONDS = 60 * 60 * 24 * 7;
+
+function configured() {
+  return Boolean(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD);
+}
+
+function signature(expires: string) {
+  return createHmac("sha256", process.env.ADMIN_PASSWORD || "")
+    .update(`${process.env.ADMIN_EMAIL || ""}:${expires}`)
+    .digest("hex");
+}
+
+export async function isAdminAuthenticated() {
+  if (!configured()) return false;
+  const value = (await cookies()).get(COOKIE)?.value || "";
+  const [expires, supplied] = value.split(".");
+  if (!expires || !supplied || Number(expires) < Math.floor(Date.now() / 1000)) return false;
+  const expected = signature(expires);
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function loginAdmin(email: string, password: string) {
+  if (!configured()) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  const emailOk = timingSafeEqual(digest(email.trim().toLowerCase()), digest(process.env.ADMIN_EMAIL!.trim().toLowerCase()));
+  const passwordOk = timingSafeEqual(digest(password), digest(process.env.ADMIN_PASSWORD!));
+  if (!emailOk || !passwordOk) return false;
+  const expires = String(Math.floor(Date.now() / 1000) + SESSION_SECONDS);
+  (await cookies()).set(COOKIE, `${expires}.${signature(expires)}`, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
+    path: "/", maxAge: SESSION_SECONDS,
+  });
+  return true;
+}
+
+export async function logoutAdmin() {
+  (await cookies()).delete(COOKIE);
+}
 
 export async function guard() {
-  if (missing.length || !(await auth.api.getSession({ headers: await headers() }))) redirect("/admin/login");
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
 }
 
 const keys = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"] as const;
