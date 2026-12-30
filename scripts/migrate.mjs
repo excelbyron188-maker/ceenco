@@ -1,6 +1,8 @@
 // Creates the tables. Safe to run many times. Keep in step with db/schema.ts.
 import { neon } from "@neondatabase/serverless";
+// Load local environment files for standalone script execution. Existing process.env values (e.g. Vercel) are preserved.
 try { process.loadEnvFile(".env.local"); } catch {}
+try { process.loadEnvFile(".env"); } catch {}
 if (!process.env.DATABASE_URL) { console.warn("No DATABASE_URL: tables not created."); process.exit(0); }
 const sql = neon(process.env.DATABASE_URL);
 const time = "created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()";
