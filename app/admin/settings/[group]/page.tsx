@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { setting } from "@/db/schema";
 import { getContent } from "@/lib/content";
 import { canUpload, guard, upload } from "@/lib/admin";
