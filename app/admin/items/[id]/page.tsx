@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { item } from "@/db/schema";
 import { kinds, safeImage } from "@/lib/content";
 import { canUpload, guard, upload } from "@/lib/admin";
