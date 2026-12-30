@@ -2,7 +2,7 @@ import { asc, and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canPublish } from "@/lib/publish";
-import { db } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { item } from "@/db/schema";
 import { kinds, safeImage } from "@/lib/content";
 import { ChevronLeft, Plus } from "lucide-react";
