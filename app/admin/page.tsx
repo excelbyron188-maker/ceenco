@@ -1,22 +1,16 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { missing } from "@/lib/env";
+import { guard, logoutAdmin, canUpload } from "@/lib/admin";
 import { groups } from "@/lib/groups";
-import { canUpload } from "@/lib/admin";
 import { getContent } from "@/lib/content";
 import { toNigerian } from "@/lib/whatsapp";
-import Password from "./password";
-import { Building2, ChevronRight, ExternalLink, FileText, Home, Link2, Lock, LogOut, MessageCircle, Package, Phone, Plus, Send, Shield, Type } from "lucide-react";
+import { Building2, ChevronRight, ExternalLink, FileText, Home, Link2, LogOut, MessageCircle, Package, Phone, Plus, Send, Shield, Type } from "lucide-react";
 
 export default async function Admin() {
-  if (missing.length) return <p>Add these keys first: {missing.join(", ")}</p>;
-  const s = await auth.api.getSession({ headers: await headers() });
-  if (!s) redirect("/admin/login");
+  await guard();
   const { s: c, items } = await getContent();
-  async function signOutAll() {
+  async function signOut() {
     "use server";
-    await auth.api.revokeSessions({ headers: await headers() });
+    await logoutAdmin();
     redirect("/admin/login");
   }
   const live = items.length;
@@ -30,10 +24,10 @@ export default async function Admin() {
   return (
     <>
       <h1>Dashboard</h1>
-      <p>Welcome, {s.user.name}</p>
-      <div className="hero"><strong>{live}</strong>items live on your website</div>
+      <p>Welcome to your Ceenco admin dashboard.</p>
+      <div className="hero"><strong>{live}</strong> items live on your website</div>
       {!toNigerian(c.whatsapp_main) && <p className="notice" role="alert"><a href="/admin/settings/numbers">Add your main WhatsApp number →</a></p>}
-      {!canUpload() && <p className="notice">Photo upload is off. Add the three Cloudinary keys (see SETUP.md).</p>}
+      {!canUpload() && <p className="notice">Photo upload is off. Add the three Cloudinary keys when ready.</p>}
       <a className="btn primary" href="/admin/items/new"><Plus size={20} />Add new item</a>
       <a className="btn outline" href="/" target="_blank"><ExternalLink size={18} />View website</a>
       <h2>Content</h2>
@@ -42,9 +36,7 @@ export default async function Admin() {
       <nav className="group">{list(true)}</nav>
       <h2>Website wording</h2>
       <nav className="group">{list(false)}</nav>
-      <h2>Security</h2>
-      <details className="group"><summary className="row"><span className="icon"><Lock size={20} /></span><span className="grow">Change password</span></summary><div style={{ padding: 14 }}><Password /></div></details>
-      <form action={signOutAll}><button className="btn danger"><LogOut size={18} />Sign out everywhere</button></form>
+      <form action={signOut}><button className="btn danger"><LogOut size={18} />Sign out</button></form>
     </>
   );
 }
