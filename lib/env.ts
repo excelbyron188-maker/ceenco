@@ -1,2 +1,2 @@
-export const missing = ["DATABASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "SETUP_TOKEN"]
+export const missing = ["DATABASE_URL", "ADMIN_EMAIL", "ADMIN_PASSWORD"]
   .filter((k) => !process.env[k]);
