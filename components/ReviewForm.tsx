@@ -8,7 +8,13 @@ export default function ReviewForm({ number, template }: { number: string; templ
   const sheet = useRef<HTMLDialogElement>(null);
   function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const data = new FormData(e.currentTarget);
+    const v = {
+      name: String(data.get("name") ?? ""),
+      location: String(data.get("location") ?? ""),
+      rating: String(data.get("rating") ?? ""),
+      details: String(data.get("details") ?? ""),
+    };
     window.open(waLink(number, fill(template, v)), "_blank", "noopener");
   }
   return (
