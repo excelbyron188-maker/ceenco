@@ -71,13 +71,16 @@ export default function Calculator({ number, template, sunHours }: { number: str
     );
   }
 
-  function updateLoad(name: string, key: "qty" | "hours", value: string) {
+  function updateLoad(name: string, key: "qty" | "watts" | "hours", value: string) {
     const raw = Number(value);
     const safe = Number.isFinite(raw) ? raw : 0;
     setLoads((current) =>
-      current.map((load) => load.name === name
-        ? { ...load, [key]: key === "qty" ? Math.max(1, Math.floor(safe)) : Math.min(24, Math.max(0, safe)) }
-        : load),
+      current.map((load) => {
+        if (load.name !== name) return load;
+        if (key === "qty") return { ...load, qty: Math.min(99, Math.max(1, Math.floor(safe || 1))) };
+        if (key === "hours") return { ...load, hours: Math.min(24, Math.max(0, safe)) };
+        return { ...load, watts: Math.min(50000, Math.max(0, safe)) };
+      }),
     );
   }
 
@@ -126,7 +129,7 @@ export default function Calculator({ number, template, sunHours }: { number: str
               <div>
                 <span className="estimator-step">02 / SET YOUR USAGE</span>
                 <h3>Make it yours.</h3>
-                <p>Adjust the quantity and average daily use for each appliance you selected.</p>
+                <p>Set the quantity, actual wattage per appliance and average daily use.</p>
               </div>
               <button type="button" className="estimator-reset" onClick={() => setLoads([])}><RotateCcw size={14} /> Clear all</button>
             </div>
@@ -138,7 +141,7 @@ export default function Calculator({ number, template, sunHours }: { number: str
                   <div className="usage-item" key={load.name}>
                     <div className="usage-item-title">
                       <span className="usage-glyph" aria-hidden="true">{appliance?.glyph ?? "🔌"}</span>
-                      <span><strong>{load.name}</strong><small>Estimated draw: {load.watts.toLocaleString()}W each</small></span>
+                      <span><strong>{load.name}</strong><small>Adjust the device rating below</small></span>
                       <button type="button" className="usage-remove" aria-label={`Remove ${load.name}`} onClick={() => toggle(appliance ?? { ...load, category: "", glyph: "🔌" })}>Remove</button>
                     </div>
                     <div className="usage-inputs">
@@ -147,7 +150,11 @@ export default function Calculator({ number, template, sunHours }: { number: str
                         <input type="number" min="1" max="99" step="1" inputMode="numeric" value={load.qty} onChange={(event) => updateLoad(load.name, "qty", event.target.value)} />
                       </label>
                       <label>
-                        <span><Clock3 size={13} /> Hours used per day</span>
+                        <span>Watts each</span>
+                        <input type="number" min="0" max="50000" step="1" inputMode="numeric" value={load.watts} onChange={(event) => updateLoad(load.name, "watts", event.target.value)} />
+                      </label>
+                      <label>
+                        <span><Clock3 size={13} /> Hours / day</span>
                         <input type="number" min="0" max="24" step="0.5" inputMode="decimal" value={load.hours} onChange={(event) => updateLoad(load.name, "hours", event.target.value)} />
                       </label>
                     </div>
