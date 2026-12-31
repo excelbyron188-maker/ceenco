@@ -1,4 +1,4 @@
-import { FileText, HardHat, LifeBuoy, Mail, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Facebook, FileText, HardHat, Instagram, LifeBuoy, Mail, MessageCircle, Music2, Phone, ShieldCheck } from "lucide-react";
 import Ask from "@/components/Ask";
 import Calculator from "@/components/Calculator";
 import { getContent } from "@/lib/content";
@@ -44,10 +44,37 @@ export default async function Contact() {
           {s.map_url.startsWith("https://") && <a className="btn outline" href={s.map_url} target="_blank" rel="noopener noreferrer">{s.ct_map}</a>}
         </section>
       )}
-      {socials.length > 0 && <p className="flex gap-5">{socials.map(([n, u]) => <a key={n} className="underline" href={u} target="_blank" rel="noopener noreferrer">{n}</a>)}</p>}
-      <p><a className="underline" href="/privacy">{s.ct_privacy}</a></p>
-      <section><h2>{s.ct_calc}</h2>
-        <p>{s.ct_calc_intro}</p>
+
+      <section className="contact-connect">
+        <div className="contact-connect-heading">
+          <span className="section-kicker">KEEP UP WITH CEENCO</span>
+          <h2>Good energy.<br/><em>Stay connected.</em></h2>
+          <p>Follow our work, get useful updates and see more of what we're building.</p>
+        </div>
+        <div className="contact-connect-grid">
+          {socials.map(([name, url]) => (
+            <a key={name} className="contact-action-card" href={url} target="_blank" rel="noopener noreferrer">
+              <span className={`contact-action-icon social-${name.toLowerCase()}`}>
+                {name === "Facebook" ? <Facebook size={21}/> : name === "Instagram" ? <Instagram size={21}/> : <Music2 size={21}/>}
+              </span>
+              <span className="contact-action-copy"><strong>{name}</strong><small>Follow Ceenco on {name}</small></span>
+              <ArrowUpRight className="contact-action-arrow" size={18}/>
+            </a>
+          ))}
+          <a className="contact-action-card privacy-action" href="/privacy">
+            <span className="contact-action-icon"><ShieldCheck size={21}/></span>
+            <span className="contact-action-copy"><strong>Your privacy matters</strong><small>Read our privacy notice</small></span>
+            <ArrowUpRight className="contact-action-arrow" size={18}/>
+          </a>
+        </div>
+      </section>
+
+      <section className="solar-estimator-section">
+        <div className="solar-estimator-intro">
+          <span className="section-kicker">A CLEARER WAY TO PLAN</span>
+          <h2>Estimate your solar needs.</h2>
+          <p>Start with the appliances you actually use. Set your daily routine and backup time to get a useful first estimate for your home.</p>
+        </div>
         <Calculator number={sales} template={s.template_calculator} sunHours={Number(s.sun_hours) > 0 ? Number(s.sun_hours) : 4.5} />
       </section>
     </>
