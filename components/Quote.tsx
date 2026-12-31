@@ -1,7 +1,7 @@
 "use client";
 import { useText } from "@/components/Text";
 import { useRef } from "react";
-import { ArrowUpRight, CheckCircle2, MapPin, MessageCircle, X, Sun } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, MapPin, X, Sun } from "lucide-react";
 import { fill, waLink } from "@/lib/whatsapp";
 
 export default function Quote({ number, template, label, topic }: { number: string; template: string; label: string; topic?: string }) {
@@ -9,7 +9,13 @@ export default function Quote({ number, template, label, topic }: { number: stri
   const sheet = useRef<HTMLDialogElement>(null);
   function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const data = new FormData(e.currentTarget);
+    const v = {
+      product: String(data.get("product") ?? ""),
+      name: String(data.get("name") ?? ""),
+      location: String(data.get("location") ?? ""),
+      details: String(data.get("details") ?? ""),
+    };
     window.open(waLink(number, fill(template, { ...v, product: topic || v.product, service: topic || v.product })), "_blank", "noopener");
   }
   return (
