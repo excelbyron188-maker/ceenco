@@ -38,7 +38,12 @@ export default function Basket({ number, template }: { number: string; template:
   }, []);
   function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const data = new FormData(e.currentTarget);
+    const v = {
+      name: String(data.get("name") ?? ""),
+      location: String(data.get("location") ?? ""),
+      details: String(data.get("details") ?? ""),
+    };
     const items = lines.map((l) => `- ${l.title} x ${l.qty}`).join("\n");
     window.open(waLink(number, fill(template, { ...v, items })), "_blank", "noopener");
   }
