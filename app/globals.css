@@ -511,3 +511,104 @@ nav[aria-label="Main"] a span:last-child{height:3px;border-radius:9px}
 }
 
 .usage-backup-hint{margin:9px 0 0;color:#718071;font-size:10px;line-height:1.55}
+
+
+/* Final UI polish: clearer interaction feedback, accessible controls and safe motion defaults. */
+html {
+  scroll-padding-top: 1rem;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-width: 320px;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  min-width: 0;
+}
+img {
+  max-width: 100%;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  font: inherit;
+}
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #87bf58;
+  outline-offset: 3px;
+}
+:where(button, input, textarea, select):disabled {
+  cursor: not-allowed;
+}
+:where(.quotation-customer-grid input, .quotation-customer-grid textarea):focus-visible,
+.enquiry-form input:focus-visible,
+.enquiry-form textarea:focus-visible,
+.usage-inputs input:focus-visible,
+.backup-custom input:focus-visible {
+  outline: 3px solid #87bf58 !important;
+  outline-offset: 2px;
+}
+:where(.btn, .topbar-cta, .hero-secondary, .feature-link, .page-hero-scroll, .text-link,
+  .tile, .quotation-preview-download, .enquiry-submit, .quotation-generate, .float) {
+  transition:
+    color .18s ease,
+    background-color .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.btn, .topbar-cta, .hero-secondary, .feature-link, .page-hero-scroll, .text-link, .tile):hover {
+    transform: translateY(-2px);
+  }
+  .btn:hover:not(:disabled),
+  .quotation-preview-download:hover,
+  .enquiry-submit:hover {
+    box-shadow: 0 10px 24px #0c382522;
+  }
+  .float:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 28px #0003;
+  }
+  .app-tabbar a:hover {
+    color: var(--brand) !important;
+  }
+}
+:where(.btn, .topbar-cta, .hero-secondary, .feature-link, .page-hero-scroll,
+  .quotation-actions button, .quotation-generate, .enquiry-submit, .quotation-preview-download):active {
+  transform: translateY(1px);
+}
+.estimator-reset,
+.backup-presets button,
+.usage-remove,
+.enquiry-cover > button,
+.quotation-preview-head > button {
+  min-height: 40px;
+}
+.usage-remove {
+  min-width: 52px;
+}
+.backup-presets button {
+  min-width: 40px;
+}
+.enquiry-cover > button,
+.quotation-preview-head > button {
+  min-width: 40px;
+}
+.quotation-preview-download {
+  min-height: 42px;
+}
+.app-tabbar a {
+  min-height: 44px;
+}
+::selection {
+  background: #cce9b6;
+  color: #123321;
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro {
+    display: none !important;
+  }
+}
