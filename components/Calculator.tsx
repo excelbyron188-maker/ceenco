@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useText } from "@/components/Text";
-import { estimate, parseLoads, type Load } from "@/lib/solar";
+import { estimate, getBackupRunHours, parseLoads, type Load } from "@/lib/solar";
 import { createQuotationReference, renderQuotationImage } from "@/lib/quotation-image";
 import { waLink } from "@/lib/whatsapp";
 import { ArrowRight, BatteryCharging, Check, Clock3, Download, Eye, FileImage, MessageCircle, PencilLine, Plus, RotateCcw, Sun, X, Zap } from "lucide-react";
@@ -79,7 +79,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
     );
   }
 
-  function updateLoad(name: string, key: "qty" | "watts" | "hours", value: string) {
+  function updateLoad(name: string, key: "qty" | "watts" | "hours" | "backupRunHours", value: string) {
     const raw = Number(value);
     const safe = Number.isFinite(raw) ? raw : 0;
     invalidateQuote();
@@ -88,6 +88,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
         if (load.name !== name) return load;
         if (key === "qty") return { ...load, qty: Math.min(99, Math.max(1, Math.floor(safe || 1))) };
         if (key === "hours") return { ...load, hours: Math.min(24, Math.max(0, safe)) };
+        if (key === "backupRunHours") return { ...load, backupRunHours: Math.min(backup, Math.max(0, safe)) };
         return { ...load, watts: Math.min(50000, Math.max(0, safe)) };
       }),
     );
@@ -110,7 +111,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
         requestedAt,
         companyName: companyName || "Ceenco Solar Limited",
         customer,
-        appliances: loads.map((load) => ({ name: load.name, qty: load.qty, watts: load.watts, hours: load.hours })),
+        appliances: loads.map((load) => ({ name: load.name, qty: load.qty, watts: load.watts, hours: load.hours, backupRunHours: getBackupRunHours(load, backup) })),
         system: r.daily > 0 ? { daily: r.daily, panels: r.panels, inverter: r.inverter, battery: r.battery, backupHours: backup } : null,
       });
       const url = URL.createObjectURL(blob);
@@ -221,7 +222,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
               <div>
                 <span className="estimator-step">02 / SET YOUR USAGE</span>
                 <h3>Make it yours.</h3>
-                <p>Set the quantity, actual wattage per appliance and average daily use.</p>
+                <p>Enter normal daily use and how long each appliance will actually run during a power outage.</p>
               </div>
               <button type="button" className="estimator-reset" onClick={() => { invalidateQuote(); setLoads([]); }}><RotateCcw size={14} /> Clear all</button>
             </div>
@@ -249,11 +250,17 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
                         <span><Clock3 size={13} /> Hours / day</span>
                         <input type="number" min="0" max="24" step="0.5" inputMode="decimal" value={load.hours} onChange={(event) => updateLoad(load.name, "hours", event.target.value)} />
                       </label>
+                      <label>
+                        <span><BatteryCharging size={13} /> Hrs in backup</span>
+                        <input type="number" min="0" max={backup} step="0.5" inputMode="decimal" value={getBackupRunHours(load, backup)} onChange={(event) => updateLoad(load.name, "backupRunHours", event.target.value)} />
+                      </label>
                     </div>
                   </div>
                 );
               })}
             </div>
+
+            <p className="usage-backup-hint">Hours in backup starts with an even-use estimate from your daily usage. Adjust each appliance to the hours you expect it to run during the selected backup period.</p>
 
             <div className="backup-setting">
               <div className="backup-setting-title"><BatteryCharging size={18} /><span><strong>Backup time</strong><small>How long should your battery keep essentials running without sunlight?</small></span></div>
@@ -292,9 +299,9 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
                   <div><span>DAILY ENERGY</span><strong>{r.daily}<small>kWh</small></strong></div>
                   <div><span>SOLAR ARRAY</span><strong>{r.panels}<small>kW</small></strong></div>
                   <div><span>INVERTER</span><strong>{r.inverter}<small>kVA</small></strong></div>
-                  <div><span>BATTERY</span><strong>{r.battery}<small>kWh</small></strong></div>
+                  <div><span>BATTERY BANK</span><strong>{r.battery}<small>kWh</small></strong></div>
                 </div>
-                <p className="estimator-disclaimer">{t.fm_disclaimer} Figures are indicative; actual appliance ratings and starting surges can vary.</p>
+                <p className="estimator-disclaimer">{t.fm_disclaimer} Battery sizing assumes 80% usable battery capacity and 90% inverter efficiency. Use the actual product specifications for final design.</p>
               </div>
             )}
 

@@ -3,7 +3,7 @@ export type QuotationImageInput = {
   requestedAt: Date;
   companyName: string;
   customer: { name: string; phone: string; location: string; notes: string };
-  appliances: Array<{ name: string; qty: number; watts: number; hours: number }>;
+  appliances: Array<{ name: string; qty: number; watts: number; hours: number; backupRunHours: number }>;
   system: { daily: number; panels: number; inverter: number; battery: number; backupHours: number } | null;
 };
 
@@ -198,12 +198,13 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
   text(ctx, `${rows.length} selected item${rows.length === 1 ? "" : "s"} · based on the quantities and usage you entered`, margin, sectionY + 29, "400 13px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.muted);
 
   const columns = [
-    { label: "APPLIANCE", width: 360, align: "left" as const },
-    { label: "QTY", width: 72, align: "right" as const },
-    { label: "WATTS EACH", width: 116, align: "right" as const },
-    { label: "TOTAL LOAD", width: 152, align: "right" as const },
-    { label: "HOURS / DAY", width: 126, align: "right" as const },
-    { label: "ENERGY / DAY", width: 234, align: "right" as const },
+    { label: "APPLIANCE", width: 300, align: "left" as const },
+    { label: "QTY", width: 60, align: "right" as const },
+    { label: "WATTS EACH", width: 110, align: "right" as const },
+    { label: "TOTAL LOAD", width: 135, align: "right" as const },
+    { label: "HOURS / DAY", width: 110, align: "right" as const },
+    { label: "HRS IN BACKUP", width: 110, align: "right" as const },
+    { label: "ENERGY / DAY", width: 235, align: "right" as const },
   ];
   roundedRect(ctx, margin, tableY, width - margin * 2, 54, 12, COLORS.green);
   let columnX = margin;
@@ -236,12 +237,13 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
       `${formatNumber(row.watts, 1)} W`,
       `${formatNumber(totalLoad, 1)} W`,
       formatNumber(row.hours, 1),
+      formatNumber(row.backupRunHours, 1),
       `${formatNumber(energy, 2)} kWh`,
     ];
     let x = margin + columns[0].width;
     values.forEach((value, valueIndex) => {
       const column = columns[valueIndex + 1];
-      text(ctx, value, x + column.width - 16, y + 40, "600 15px 'Plus Jakarta Sans', Arial, sans-serif", valueIndex === 4 ? COLORS.green : COLORS.dark, "right");
+      text(ctx, value, x + column.width - 16, y + 40, "600 15px 'Plus Jakarta Sans', Arial, sans-serif", valueIndex === 5 ? COLORS.green : COLORS.dark, "right");
       x += column.width;
     });
   });
@@ -259,7 +261,7 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
     const metrics = [
       ["SOLAR ARRAY", `${formatNumber(input.system.panels, 1)} kW`],
       ["INVERTER", `${formatNumber(input.system.inverter, 1)} kVA`],
-      ["BATTERY", `${formatNumber(input.system.battery, 1)} kWh`],
+      ["BATTERY BANK", `${formatNumber(input.system.battery, 1)} kWh`],
       ["BACKUP TARGET", `${formatNumber(input.system.backupHours, 0)} hours`],
     ];
     const cardGap = 12;
@@ -273,7 +275,7 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
   }
 
   text(ctx, "IMPORTANT", margin, noteY + 13, "800 11px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.green);
-  const disclaimer = "This is a preliminary planning estimate, not a final equipment specification or price quotation. Actual system design depends on an on-site assessment, equipment labels, starting surges and installation conditions.";
+  const disclaimer = "This is a preliminary estimate, not a final equipment specification or price quotation. Battery sizing uses the entered hours per appliance during backup, 80% usable battery capacity and 90% inverter efficiency. Confirm actual battery data, starting surges and installation conditions during a site assessment.";
   ctx.font = "400 13px 'Plus Jakarta Sans', Arial, sans-serif";
   wrapText(ctx, disclaimer, width - margin * 2, 3).forEach((line, index) => {
     text(ctx, line, margin, noteY + 38 + index * 20, "400 13px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.muted);

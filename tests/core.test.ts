@@ -19,6 +19,19 @@ test("price", () => {
   assert.equal(price(null), "Request price");
   assert.match(price(25000000), /250,000/);
 });
-test("solar estimate", () => {
-  assert.deepEqual(estimate([{ name: "TV", watts: 100, qty: 2, hours: 5 }], 4, 4), { daily: 1, panels: 0.4, inverter: 0.4, battery: 1.2 });
+test("battery estimate uses daily energy spread across the backup window, not peak watts for every hour", () => {
+  assert.deepEqual(
+    estimate([{ name: "TV", watts: 100, qty: 2, hours: 5 }], 4, 4),
+    { daily: 1, panels: 0.4, inverter: 0.4, battery: 0.3 },
+  );
+});
+
+test("actual appliance runtime during backup overrides the even-use starting estimate", () => {
+  const result = estimate([{ name: "TV", watts: 100, qty: 2, hours: 5, backupRunHours: 3 }], 4, 4);
+  assert.equal(result.battery, 0.9);
+});
+
+test("appliance backup runtime cannot exceed the selected backup window", () => {
+  const result = estimate([{ name: "TV", watts: 100, qty: 2, hours: 5, backupRunHours: 5 }], 4, 4);
+  assert.equal(result.battery, 1.2);
 });
