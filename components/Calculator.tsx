@@ -51,7 +51,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
   const [generating, setGenerating] = useState(false);
   const [status, setStatus] = useState("");
   const previewDialog = useRef<HTMLDialogElement>(null);
-  const usageRef = useRef<HTMLDivElement>(null);
+  const appliancesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => {
     if (quote?.url) URL.revokeObjectURL(quote.url);
@@ -157,7 +157,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
           title: "Ceenco Solar quotation request",
           text: message,
         });
-        setStatus("The share sheet opened. Choose WhatsApp, select the Ceenco Solar chat and send the quotation image.");
+        setStatus("Your device finished the share action. Check WhatsApp to confirm the image was sent to Ceenco Solar.");
         return;
       }
     } catch (error) {
@@ -173,15 +173,8 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
   function editAppliances() {
     invalidateQuote();
     previewDialog.current?.close();
-    usageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    appliancesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-
-  const detailedResult = [
-    `Daily energy: ${r.daily} kWh`,
-    `Solar array: ${r.panels} kW`,
-    `Inverter: ${r.inverter} kVA`,
-    `Battery: ${r.battery} kWh`,
-  ].join(" · ");
 
   return (
     <div className="estimator-shell">
@@ -200,7 +193,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
           <div className="estimator-icon"><Zap size={22} /></div>
         </div>
 
-        <div className="appliance-grid">
+        <div className="appliance-grid" ref={appliancesRef}>
           {appliances.map((appliance) => {
             const active = selected(appliance.name);
             return (
@@ -223,7 +216,7 @@ export default function Calculator({ number, companyName, sunHours }: { number: 
         </div>
 
         {loads.length > 0 ? (
-          <div className="estimator-usage" ref={usageRef}>
+          <div className="estimator-usage" >
             <div className="estimator-section-heading usage-heading">
               <div>
                 <span className="estimator-step">02 / SET YOUR USAGE</span>

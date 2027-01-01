@@ -462,7 +462,7 @@ nav[aria-label="Main"] a span:last-child{height:3px;border-radius:9px}
 .quotation-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .quotation-customer-grid label{display:grid;gap:6px;min-width:0;color:#344b38;font-size:11px;font-weight:800}
 .quotation-customer-grid label small{display:inline;color:#849084;font-size:8px;font-weight:800;letter-spacing:.1em}
-.quotation-customer-grid input,.quotation-customer-grid textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce5d8;border-radius:10px;background:#fff;color:#192b20;font:600 12px inherit;outline:none}
+.quotation-customer-grid input,.quotation-customer-grid textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce5d8;border-radius:10px;background:#fff;color:#192b20;font:inherit;font-size:12px;font-weight:600;outline:none}
 .quotation-customer-grid input:focus,.quotation-customer-grid textarea:focus{border-color:#6c9f62;box-shadow:0 0 0 3px #137a1c18}
 .quotation-customer-grid textarea{resize:vertical;line-height:1.5}
 .quotation-notes{grid-column:1/-1}

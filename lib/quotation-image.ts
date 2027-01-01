@@ -103,7 +103,13 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
     ["LOCATION", input.customer.location],
     ["PROJECT NOTES", input.customer.notes],
   ].filter((entry) => entry[1].trim());
-  const customerHeight = details.length ? 70 + Math.ceil(details.length / 2) * 56 : 112;
+  const note = input.customer.notes.trim();
+  const contactDetails = details.filter(([label]) => label !== "PROJECT NOTES");
+  const contactRows = contactDetails.length ? Math.ceil(contactDetails.length / 2) : 0;
+  const noteLines = note ? Math.max(1, Math.ceil(note.length / 70)) : 0;
+  const customerHeight = contactDetails.length || note
+    ? 62 + contactRows * 48 + (note ? 30 + noteLines * 20 : 0)
+    : 112;
   const customerY = 420;
   const sectionY = customerY + customerHeight + 54;
   const tableY = sectionY + 42;
@@ -168,16 +174,24 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
     text(ctx, "No customer details were provided with this request.", margin + 22, customerY + 76, "400 16px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.muted);
   } else {
     const cellWidth = (width - margin * 2 - 44) / 2;
-    details.forEach(([label, value], index) => {
+    contactDetails.forEach(([label, value], index) => {
       const column = index % 2;
       const row = Math.floor(index / 2);
       const x = margin + 22 + column * cellWidth;
-      const y = customerY + 62 + row * 56;
+      const y = customerY + 54 + row * 48;
       text(ctx, label, x, y, "700 11px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.muted);
       ctx.font = "600 16px 'Plus Jakarta Sans', Arial, sans-serif";
       const lines = wrapText(ctx, value, cellWidth - 20, 2);
-      lines.forEach((line, lineIndex) => text(ctx, line, x, y + 24 + lineIndex * 20, "600 16px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.dark));
+      lines.forEach((line, lineIndex) => text(ctx, line, x, y + 22 + lineIndex * 18, "600 16px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.dark));
     });
+    if (note) {
+      const y = customerY + 54 + contactRows * 48;
+      text(ctx, "PROJECT NOTES", margin + 22, y, "700 11px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.muted);
+      ctx.font = "500 15px 'Plus Jakarta Sans', Arial, sans-serif";
+      wrapText(ctx, note, width - margin * 2 - 44, noteLines + 1).forEach((line, lineIndex) => {
+        text(ctx, line, margin + 22, y + 22 + lineIndex * 18, "500 15px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.dark);
+      });
+    }
   }
 
   text(ctx, "APPLIANCE BREAKDOWN", margin, sectionY + 7, "800 16px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.dark);
