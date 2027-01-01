@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useText } from "@/components/Text";
 import { estimate, parseLoads, type Load } from "@/lib/solar";
-import { fill, waLink } from "@/lib/whatsapp";
-import { ArrowRight, BatteryCharging, Check, Clock3, Plus, RotateCcw, Sun, Zap } from "lucide-react";
+import { createQuotationReference, renderQuotationImage } from "@/lib/quotation-image";
+import { waLink } from "@/lib/whatsapp";
+import { ArrowRight, BatteryCharging, Check, Clock3, Download, Eye, FileImage, MessageCircle, PencilLine, Plus, RotateCcw, Sun, X, Zap } from "lucide-react";
 
 type Appliance = {
   name: string;
@@ -12,6 +13,9 @@ type Appliance = {
   category: string;
   glyph: string;
 };
+
+type CustomerDetails = { name: string; phone: string; location: string; notes: string };
+type GeneratedQuote = { reference: string; fileName: string; blob: Blob; url: string };
 
 const applianceDefaults: Appliance[] = [
   { name: "LED lights", watts: 10, hours: 6, category: "Lighting", glyph: "💡" },
@@ -38,10 +42,21 @@ const applianceDefaults: Appliance[] = [
 
 const backupPresets = [4, 8, 12, 24];
 
-export default function Calculator({ number, template, sunHours }: { number: string; template: string; sunHours: number }) {
+export default function Calculator({ number, companyName, sunHours }: { number: string; companyName: string; sunHours: number }) {
   const t = useText();
   const [loads, setLoads] = useState<Load[]>([]);
   const [backup, setBackup] = useState(8);
+  const [customer, setCustomer] = useState<CustomerDetails>({ name: "", phone: "", location: "", notes: "" });
+  const [quote, setQuote] = useState<GeneratedQuote | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [status, setStatus] = useState("");
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const usageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => {
+    if (quote?.url) URL.revokeObjectURL(quote.url);
+  }, [quote?.url]);
+
   const configured = parseLoads(t.fm_appliances);
   const appliances = applianceDefaults.map((appliance) => {
     const saved = configured.find((item) => item.name.toLowerCase() === appliance.name.toLowerCase());
@@ -49,21 +64,14 @@ export default function Calculator({ number, template, sunHours }: { number: str
   });
   const selected = (name: string) => loads.some((load) => load.name === name);
   const r = estimate(loads, backup, sunHours);
-  const result = fill(t.fm_result, {
-    daily: String(r.daily),
-    panels: String(r.panels),
-    inverter: String(r.inverter),
-    battery: String(r.battery),
-    backup: String(backup),
-  });
-  const detailedResult = [
-    result,
-    "",
-    "Appliances selected:",
-    ...loads.map((load) => `- ${load.name}: ${load.qty} × ${load.watts}W, ${load.hours} hours/day`),
-  ].join("\n");
+
+  function invalidateQuote() {
+    setQuote(null);
+    setStatus("");
+  }
 
   function toggle(appliance: Appliance) {
+    invalidateQuote();
     setLoads((current) =>
       current.some((load) => load.name === appliance.name)
         ? current.filter((load) => load.name !== appliance.name)
@@ -74,6 +82,7 @@ export default function Calculator({ number, template, sunHours }: { number: str
   function updateLoad(name: string, key: "qty" | "watts" | "hours", value: string) {
     const raw = Number(value);
     const safe = Number.isFinite(raw) ? raw : 0;
+    invalidateQuote();
     setLoads((current) =>
       current.map((load) => {
         if (load.name !== name) return load;
@@ -83,6 +92,96 @@ export default function Calculator({ number, template, sunHours }: { number: str
       }),
     );
   }
+
+  function updateCustomer(key: keyof CustomerDetails, value: string) {
+    invalidateQuote();
+    setCustomer((current) => ({ ...current, [key]: value }));
+  }
+
+  async function requestQuote() {
+    if (!loads.length || generating) return;
+    setGenerating(true);
+    setStatus("");
+    try {
+      const requestedAt = new Date();
+      const reference = createQuotationReference(requestedAt);
+      const blob = await renderQuotationImage({
+        reference,
+        requestedAt,
+        companyName: companyName || "Ceenco Solar Limited",
+        customer,
+        appliances: loads.map((load) => ({ name: load.name, qty: load.qty, watts: load.watts, hours: load.hours })),
+        system: r.daily > 0 ? { daily: r.daily, panels: r.panels, inverter: r.inverter, battery: r.battery, backupHours: backup } : null,
+      });
+      const url = URL.createObjectURL(blob);
+      setQuote({ reference, fileName: `ceenco-solar-${reference.toLowerCase()}.png`, blob, url });
+      setStatus("Your quotation image is ready. Preview it below, then download or share the PNG.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "We could not create the quotation image. Please try again.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function downloadQuote() {
+    if (!quote) return;
+    const link = document.createElement("a");
+    link.href = quote.url;
+    link.download = quote.fileName;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setStatus("Your quotation PNG download has started.");
+  }
+
+  async function shareQuote() {
+    if (!quote || !number) return;
+    const message = [
+      "Hello Ceenco Solar, please find my solar quotation request attached.",
+      `Reference: ${quote.reference}`,
+      customer.name.trim() ? `Name: ${customer.name.trim()}` : "",
+      "Thank you.",
+    ].filter(Boolean).join("\n");
+
+    const shareNavigator = navigator as Navigator & {
+      canShare?: (data: { files?: File[] }) => boolean;
+      share?: (data: ShareData) => Promise<void>;
+    };
+
+    try {
+      const file = new File([quote.blob], quote.fileName, { type: "image/png" });
+      if (typeof shareNavigator.share === "function" && shareNavigator.canShare?.({ files: [file] })) {
+        await shareNavigator.share({
+          files: [file],
+          title: "Ceenco Solar quotation request",
+          text: message,
+        });
+        setStatus("The share sheet opened. Choose WhatsApp, select the Ceenco Solar chat and send the quotation image.");
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      // A browser can advertise file sharing but still reject a particular file share; use the WhatsApp fallback.
+    }
+
+    downloadQuote();
+    window.open(waLink(number, message), "_blank", "noopener,noreferrer");
+    setStatus("The PNG has been downloaded and WhatsApp is opening. In the chat with Ceenco Solar, attach the downloaded image before sending.");
+  }
+
+  function editAppliances() {
+    invalidateQuote();
+    previewDialog.current?.close();
+    usageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const detailedResult = [
+    `Daily energy: ${r.daily} kWh`,
+    `Solar array: ${r.panels} kW`,
+    `Inverter: ${r.inverter} kVA`,
+    `Battery: ${r.battery} kWh`,
+  ].join(" · ");
 
   return (
     <div className="estimator-shell">
@@ -96,7 +195,7 @@ export default function Calculator({ number, template, sunHours }: { number: str
           <div>
             <span className="estimator-step">01 / CHOOSE YOUR APPLIANCES</span>
             <h3>What do you use at home?</h3>
-            <p>Tap the appliances you want your solar system to power. Only your selections will appear in the next step.</p>
+            <p>Tap the appliances you want your solar system to power. Only your selections will appear in your quotation.</p>
           </div>
           <div className="estimator-icon"><Zap size={22} /></div>
         </div>
@@ -124,14 +223,14 @@ export default function Calculator({ number, template, sunHours }: { number: str
         </div>
 
         {loads.length > 0 ? (
-          <div className="estimator-usage">
+          <div className="estimator-usage" ref={usageRef}>
             <div className="estimator-section-heading usage-heading">
               <div>
                 <span className="estimator-step">02 / SET YOUR USAGE</span>
                 <h3>Make it yours.</h3>
                 <p>Set the quantity, actual wattage per appliance and average daily use.</p>
               </div>
-              <button type="button" className="estimator-reset" onClick={() => setLoads([])}><RotateCcw size={14} /> Clear all</button>
+              <button type="button" className="estimator-reset" onClick={() => { invalidateQuote(); setLoads([]); }}><RotateCcw size={14} /> Clear all</button>
             </div>
 
             <div className="usage-list">
@@ -168,10 +267,24 @@ export default function Calculator({ number, template, sunHours }: { number: str
               <div className="backup-controls">
                 <div className="backup-presets">
                   {backupPresets.map((hours) => (
-                    <button key={hours} type="button" className={backup === hours ? "active" : ""} aria-pressed={backup === hours} onClick={() => setBackup(hours)}>{hours}h</button>
+                    <button key={hours} type="button" className={backup === hours ? "active" : ""} aria-pressed={backup === hours} onClick={() => { invalidateQuote(); setBackup(hours); }}>{hours}h</button>
                   ))}
                 </div>
-                <label className="backup-custom"><span>Custom</span><input type="number" min="1" max="72" value={backup} onChange={(event) => setBackup(Math.min(72, Math.max(1, Number(event.target.value) || 1)))} /></label>
+                <label className="backup-custom"><span>Custom</span><input type="number" min="1" max="72" value={backup} onChange={(event) => { invalidateQuote(); setBackup(Math.min(72, Math.max(1, Number(event.target.value) || 1))); }} /></label>
+              </div>
+            </div>
+
+            <div className="quotation-customer">
+              <div className="quotation-customer-heading">
+                <span className="estimator-step">03 / QUOTATION DETAILS</span>
+                <h3>Where should we direct your request?</h3>
+                <p>These details are optional. Leave any field blank to keep it off the quotation image.</p>
+              </div>
+              <div className="quotation-customer-grid">
+                <label>Customer name <small>OPTIONAL</small><input autoComplete="name" value={customer.name} onChange={(event) => updateCustomer("name", event.target.value)} placeholder="Your name" /></label>
+                <label>Contact number <small>OPTIONAL</small><input type="tel" inputMode="tel" autoComplete="tel" value={customer.phone} onChange={(event) => updateCustomer("phone", event.target.value)} placeholder="Phone number" /></label>
+                <label>Location <small>OPTIONAL</small><input autoComplete="address-level2" value={customer.location} onChange={(event) => updateCustomer("location", event.target.value)} placeholder="Area, city or state" /></label>
+                <label className="quotation-notes">Project notes <small>OPTIONAL</small><textarea rows={2} value={customer.notes} onChange={(event) => updateCustomer("notes", event.target.value)} placeholder="Property type or anything else we should know" /></label>
               </div>
             </div>
 
@@ -189,13 +302,35 @@ export default function Calculator({ number, template, sunHours }: { number: str
                   <div><span>BATTERY</span><strong>{r.battery}<small>kWh</small></strong></div>
                 </div>
                 <p className="estimator-disclaimer">{t.fm_disclaimer} Figures are indicative; actual appliance ratings and starting surges can vary.</p>
-                {number && (
-                  <a className="estimator-submit" href={waLink(number, fill(template, { details: detailedResult }))} target="_blank" rel="noopener noreferrer">
-                    <span>{t.fm_send}</span><ArrowRight size={17} />
-                  </a>
-                )}
               </div>
             )}
+
+            <div className="quotation-request">
+              <button type="button" className="quotation-generate" disabled={generating || !loads.length} onClick={requestQuote}>
+                {generating ? <><span className="quotation-spinner" /> GENERATING QUOTATION…</> : <><FileImage size={18} /> REQUEST QUOTE <ArrowRight size={17} /> </>}
+              </button>
+              <p>We’ll create a branded PNG summary from the appliance details above. No prices or unverified specifications are added.</p>
+            </div>
+
+            {quote && (
+              <div className="quotation-ready" aria-live="polite">
+                <div className="quotation-ready-header">
+                  <span><FileImage size={18} /> QUOTATION READY</span>
+                  <strong>{quote.reference}</strong>
+                </div>
+                <div className="quotation-actions">
+                  <button type="button" onClick={() => previewDialog.current?.showModal()}><Eye size={17} /> PREVIEW QUOTATION IMAGE</button>
+                  <button type="button" onClick={downloadQuote}><Download size={17} /> DOWNLOAD IMAGE</button>
+                  <button type="button" className="quotation-share" onClick={shareQuote} disabled={!number}><MessageCircle size={17} /> SHARE ON WHATSAPP</button>
+                  <button type="button" className="quotation-edit" onClick={editAppliances}><PencilLine size={17} /> EDIT APPLIANCES</button>
+                </div>
+                <button type="button" className="quotation-preview-thumb" onClick={() => previewDialog.current?.showModal()} aria-label="Open quotation image preview">
+                  <img src={quote.url} alt={`Solar quotation request ${quote.reference}`} />
+                </button>
+                {!number && <p className="quotation-status">WhatsApp sharing is unavailable because the company WhatsApp number is not configured.</p>}
+              </div>
+            )}
+            {status && <p className="quotation-status" role="status">{status}</p>}
           </div>
         ) : (
           <div className="estimator-empty">
@@ -205,6 +340,18 @@ export default function Calculator({ number, template, sunHours }: { number: str
         )}
       </div>
       <p className="estimator-footnote">Appliance wattages are starting estimates, not measurements. Check the label on your equipment for a more accurate result.</p>
+
+      <dialog ref={previewDialog} className="quotation-preview-dialog" aria-labelledby="quotation-preview-title">
+        <div className="quotation-preview-head">
+          <div><span>CEENCO SOLAR</span><h2 id="quotation-preview-title">Quotation image preview</h2></div>
+          <button type="button" aria-label="Close preview" onClick={() => previewDialog.current?.close()}><X size={20} /></button>
+        </div>
+        {quote && <img src={quote.url} alt={`Solar quotation request ${quote.reference}`} />}
+        <div className="quotation-preview-footer">
+          <span>{quote?.reference}</span>
+          {quote && <button type="button" className="quotation-preview-download" onClick={downloadQuote}><Download size={16} /> Download PNG</button>}
+        </div>
+      </dialog>
     </div>
   );
 }

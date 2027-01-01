@@ -75,7 +75,7 @@ export default async function Contact() {
           <h2>Estimate your solar needs.</h2>
           <p>Start with the appliances you actually use. Set your daily routine and backup time to get a useful first estimate for your home.</p>
         </div>
-        <Calculator number={sales} template={s.template_calculator} sunHours={Number(s.sun_hours) > 0 ? Number(s.sun_hours) : 4.5} />
+        <Calculator number={sales} companyName={s.gn_company || "Ceenco Solar Limited"} sunHours={Number(s.sun_hours) > 0 ? Number(s.sun_hours) : 4.5} />
       </section>
     </>
   );
