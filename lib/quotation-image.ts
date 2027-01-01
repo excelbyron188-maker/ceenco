@@ -246,7 +246,7 @@ export async function renderQuotationImage(input: QuotationImageInput): Promise<
     });
   });
 
-  roundedRect(ctx, margin, summaryY, width - margin * 2, 136, COLORS.soft);
+  roundedRect(ctx, margin, summaryY, width - margin * 2, 136, 18, COLORS.soft);
   text(ctx, "LOAD SUMMARY", margin + 24, summaryY + 31, "800 12px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.green);
   text(ctx, "TOTAL CONNECTED LOAD", margin + 24, summaryY + 65, "700 11px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.muted);
   text(ctx, `${formatNumber(connectedLoad, 1)} W`, margin + 24, summaryY + 105, "800 29px 'Plus Jakarta Sans', Arial, sans-serif", COLORS.dark);
